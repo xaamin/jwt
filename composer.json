@@ -14,14 +14,28 @@
         }
     ],
     "require": {
-        "php": ">=5.4"
+        "php": "^7.2 || ^8.0",
+        "ext-openssl": "*"
     },
     "suggest": {
-        "illuminate/support": "For use on Laravel 5.x"
+        "illuminate/support": "To use with Laravel/Lumen",
+        "phpseclib/phpseclib": "To generate RSA keys to be used for JWT token generation."
     },
     "autoload": {
         "psr-4": {
-            "Xaamin\\JWT\\": "src/"
+            "Xaamin\\Jwt\\": "src/"
+        }
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^7.5 || ^8.5 || ^9.6",
+        "squizlabs/php_codesniffer": "^3.7",
+        "phpstan/phpstan": "^1.10"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Xaamin\\Jwt\\JwtServiceProvider"
+            ]
         }
     }
 }

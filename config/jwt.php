@@ -1,21 +1,32 @@
 <?php
 
-return [   
-   	/**
+return [
+    /**
      * Specify the hashing algorithm that will be used to sign the token.
-     * 
-     * Symmetric Algorithms: 
+     *
+     * Symmetric Algorithms:
      *  	HS256, HS384 & HS512 will use 'secret'.
      *
      * Asymmetric Algorithms:
      * 		RS256, RS384 & RS512 will use 'keys'
      */
-	'algorithm' => 'HS512',
-   	
-   	/**
-   	 * It will be used to sign your tokens. Only for Symmetric algorithms.
-   	 */
-    'secret' => '2ZoqjmvprHmU0n0U5eJABa7Hozdvzq7niD+D1YHp57s=',
+    'algorithm' => env('JWT_ALGORITHM', 'HS256'),
+
+    /**
+     * It will be used to sign your tokens, used for Symmetric algorithms.
+     */
+    'secret' => env('JWT_SECRET', null),
+
+    /**
+     * Issuer used for iss claim, if not provided it will use the hostname
+     */
+    'issuer' => env('JWT_ISSUER', null),
+
+    /**
+     * When checking nbf, iat or expiration times, we want to provide some extra leeway time
+     * to account for clock skew expressed in seconds.
+     */
+    'leeway' => env('JWT_LEEWAY', 60),
 
     /**
      * Specify the length of time (in minutes) that the token will be valid for.
@@ -23,42 +34,42 @@ return [
      *
      * You can also set this to null, to yield a never expiring token.
      */
-    'ttl' => 60,
+    'ttl' => env('JWT_TTL', 60),
 
     /**
      * Refresh time to live
      *
-     * I.E. The user can refresh their token within a 2 week window of 
+     * I.E. The user can refresh their token within a 2 week window of
      * the original token being created until they must re-authenticate.
      * Defaults to 2 weeks.
      *
      * You can also set this to null, to yield an infinite refresh time.
      */
-    'refresh_ttl' => 20160,
+    'refresh_ttl' => env('JWT_REFRESH_TTL', 20160),
 
-    /** 		
+    /**
      * For asymmetric algorithm use the following public & private keys.
      */
     'keys' => [
         /**
-         * A path or resource to your public key.
+         * Path or string of your public key.
          */
-        'public' => '',
+        'public' => env('JWT_PUBLIC_KEY', null),
 
         /**
-         * A path or resource to your private key.
+         * Path or string of your private key.
          */
-        'private' => '',
-        
-        /**
+        'private' => env('JWT_PRIVATE_KEY', null),
+
+        /*
          * The passphrase for your private key. Can be null if none set.
          */
-        'passphrase' => null,
+        'passphrase' => env('JWT_PRIVATE_KEY_PASSPHRASE', null),
     ],
 
     /**
      * Specify the required claims that must exist in any token.
-     * 
+     *
      * A TokenInvalidException will be thrown if any of these claims are not
      * present in the payload.
      */

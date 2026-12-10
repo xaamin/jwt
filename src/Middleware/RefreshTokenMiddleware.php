@@ -1,56 +1,59 @@
 <?php
-namespace Xaamin\JWT\Providers\Middleware;
+
+namespace Xaamin\Jwt\Middleware;
 
 use Closure;
-use Config;
-use Xaamin\JWT\JWT;
-use Xaamin\JWT\Exceptions\JWTException;
-use Xaamin\JWT\Exceptions\TokenExpiredException;
+use Xaamin\Jwt\Jwt;
+use Xaamin\Jwt\Exceptions\JwtException;
+use Xaamin\Jwt\Exceptions\TokenExpiredException;
 
-class RefreshToken
+class RefreshTokenMiddleware
 {
+    /**
+     * Jwt instance
+     *
+     * @var Jwt
+     */
     protected $jwt;
 
-    public function __construct(JWT $jwt)
+    public function __construct(Jwt $jwt)
     {
         $this->jwt = $jwt;
     }
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
+     * @param \Illuminate\Http\Request $request
+     * @param \Closure $next
+     *
      * @return mixed
      */
     public function handle($request, Closure $next)
     {
         $jwt = $request->header('Authorization');
-        $token = '';
-        $error = '';
-        $code = 50;
+        $token = null;
+        $error = null;
+        $code = 'jwt_invalid_token';
 
         try {
             $this->jwt->checkOrFail($jwt);
         } catch (TokenExpiredException $e) {
             try {
-                $this->jwt->setTTL(Config::get('jwt.long_ttl'), Config::get('jwt.ttl'));
-
                 $token = $this->jwt->refresh($jwt)->get();
-                // Set token for current request to pass jwt.auth middleware
+                // Set token for current request
                 $request->headers->set('Authorization', 'Bearer ' . $token);
             } catch (TokenExpiredException $e) {
                 $error = $e->getMessage();
-                $code = 51;
-            } catch (JWTException $e) {
+                $code = 'jwt_expired_token';
+            } catch (JwtException $e) {
                 $error = $e->getMessage();
             }
-        } catch (JWTException $e) {
+        } catch (JwtException $e) {
             $error = $e->getMessage();
         }
 
         if ($error) {
             $data = [
-                'success' => false,
                 'message' => $error,
                 'error' => $code
             ];
@@ -60,8 +63,11 @@ class RefreshToken
 
         $response = $next($request);
 
-        // Send the refreshed token back to the client
-        $response->headers->set('Authorization', 'Bearer ' . $token);
+        if ($token) {
+            // Send the refreshed token back to the client
+            $response->headers->set('Authorization', 'Bearer ' . $token);
+        }
+
         return $response;
     }
 }
