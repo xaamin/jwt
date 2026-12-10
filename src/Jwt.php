@@ -146,10 +146,15 @@ class Jwt
         $header = $token->getHeader();
 
         if (empty($header['alg'])) {
-            throw new JwtException('Empty algorithm');
+            throw new TokenInvalidException('Empty algorithm');
         }
 
-        $this->signer->setAlgorithm($header['alg']);
+        // The algorithm is fixed by configuration. Never let the token choose it,
+        // otherwise a token with "alg: HS256" would be verified using the
+        // configured secret/passphrase as an HMAC key (algorithm confusion).
+        if ($header['alg'] !== $this->signer->getAlgorithm()) {
+            throw new TokenInvalidException('Token algorithm does not match the configured algorithm');
+        }
 
         if (!$this->signer->verify($token->getSignature(), "{$headerB64}.{$payloadB64}")) {
             throw new TokenInvalidSignatureException('Signature verification failed');

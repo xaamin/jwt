@@ -109,7 +109,7 @@ class Native implements SignerContract
             case 'HS256':
             case 'HS384':
             case 'HS512':
-                return $this->sign($value) === $signature;
+                return hash_equals($this->sign($value), strval($signature));
 
             case 'RS256':
                 $pubKeyId = $this->getPublicKeyId();
