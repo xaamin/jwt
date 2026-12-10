@@ -340,6 +340,8 @@ class JwtTest extends TestCase
     {
         $token = 'eyJ0eXAiOiJKd3QiLCJhbGciOiJIUzUxMiJ9.eyJzdWIiOiI1NDNmN2E3Ni1kN2ZmLTRmMjMtODBkMy1kNzE5ZmY0ZmUxOTAiLCJtIjoiYWJjIiwiaXNzIjoiaHR0cDovL2xvY2FsaG9zdCIsImlhdCI6MTY4MjAzNDY4MywiZXhwIjoxNjgyMDM4MjgzLCJuYmYiOjE2ODIwMzQ2ODMsImp0aSI6ImRkMmJhMWQ3ODFkMTE3NWZiNWZjYjk5ZjE5YjAxZmE5In0.LOfA6fAiYY7KU89DBHizNNFAE60Bs3yMSAKkF6cjxIDbL8ug0r1NiNMFZTLhBggHMq3usC_GPNqgQGAGiTgGGA';
 
+        Jwt::setConfig(['algorithm' => 'HS512'] + $this->config);
+
         $this->expectException(TokenInvalidSignatureException::class);
 
         Jwt::decode($token);
