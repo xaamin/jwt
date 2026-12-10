@@ -72,15 +72,15 @@ class PayloadValidation extends Validator
      */
     protected function validateTimestamps(array $payload, array $except = [])
     {
-        if (!in_array('nbf', $except) && isset($payload['nbf']) && Date::isFuture(intval($payload['nbf']))) {
+        if (!in_array('nbf', $except) && isset($payload['nbf']) && Date::isFuture($this->timestamp($payload, 'nbf'))) {
             throw new TokenBeforeValidException('Not Before (nbf) timestamp cannot be in the future');
         }
 
-        if (!in_array('iat', $except) && isset($payload['iat']) && Date::isFuture(intval($payload['iat']))) {
+        if (!in_array('iat', $except) && isset($payload['iat']) && Date::isFuture($this->timestamp($payload, 'iat'))) {
             throw new TokenBeforeValidException('Issued At (iat) timestamp cannot be in the future');
         }
 
-        if (!in_array('exp', $except) && isset($payload['exp']) && Date::isPast(intval($payload['exp']))) {
+        if (!in_array('exp', $except) && isset($payload['exp']) && Date::isPast($this->timestamp($payload, 'exp'))) {
             throw new TokenExpiredException('Token has expired');
         }
 
@@ -102,7 +102,7 @@ class PayloadValidation extends Validator
             return true;
         }
 
-        if (isset($payload['iat']) && Date::isPast(intval($payload['iat']) + $this->refreshTtl * 60)) {
+        if (isset($payload['iat']) && Date::isPast($this->timestamp($payload, 'iat') + $this->refreshTtl * 60)) {
             throw new TokenExpiredException('Token has expired and can no longer be refreshed');
         }
 
@@ -135,5 +135,26 @@ class PayloadValidation extends Validator
         $this->refreshFlow = $refreshFlow;
 
         return $this;
+    }
+
+    /**
+     * Read a NumericDate claim, rejecting values that are not numbers.
+     *
+     * @param array<string,mixed> $payload
+     * @param string $claim
+     *
+     * @throws TokenInvalidException
+     *
+     * @return int
+     */
+    protected function timestamp(array $payload, $claim)
+    {
+        $value = $payload[$claim];
+
+        if (!is_int($value) && !is_float($value) && !(is_string($value) && is_numeric($value))) {
+            throw new TokenInvalidException("Invalid ({$claim}) timestamp");
+        }
+
+        return intval($value);
     }
 }

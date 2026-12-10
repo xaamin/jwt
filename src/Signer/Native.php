@@ -26,7 +26,7 @@ class Native implements SignerContract
     /**
      * Keys used by Asymmetric algorithms
      *
-     * @var array{private:string,public:string}|array<void>
+     * @var array<string,string>
      */
     protected $keys = [];
 
@@ -35,17 +35,17 @@ class Native implements SignerContract
      *
      * @param string|null $secret
      * @param string $algorithm
-     * @param array{private:string,public:string}|array<void> $keys
+     * @param array<string,string|null> $keys Only "private" and "public" are used
      */
     public function __construct($secret = null, $algorithm = 'HS512', array $keys = [])
     {
         $this->secret = $secret;
         $this->algorithm = $algorithm;
 
-        $keys = array_filter($keys);
+        // The keys config also holds the passphrase, which is not a key.
+        $keys = array_filter(array_intersect_key($keys, ['private' => true, 'public' => true]));
 
         if (count($keys)) {
-            // @phpstan-ignore-next-line
             $this->setKeys($keys);
         }
     }
@@ -53,7 +53,7 @@ class Native implements SignerContract
     /**
      * Set the keys
      *
-     * @param array{private?:string,public?:string} $keys
+     * @param array<string,string|null> $keys
      *
      * @return void
      */
@@ -72,8 +72,8 @@ class Native implements SignerContract
         }
 
         $this->keys = [
-            'private' => $this->getKeyContent($keys['private']),
-            'public' => $this->getKeyContent($keys['public'])
+            'private' => $this->getKeyContent(strval($keys['private'])),
+            'public' => $this->getKeyContent(strval($keys['public']))
         ];
     }
 
@@ -144,19 +144,10 @@ class Native implements SignerContract
             throw new JwtException('Public key not provided');
         }
 
-        /** @var \OpenSSLAsymmetricKey|false */
-        $pubKeyId = false;
+        $pubKeyId = openssl_pkey_get_public($this->keys['public']);
 
-        try {
-            $pubKeyId = openssl_pkey_get_public(strval($this->keys['public']));
-
-            if (!$pubKeyId) {
-                throw new JwtException("Unable to parse your public key.");
-            }
-        } finally {
-            if (function_exists('openssl_free_key') && $pubKeyId !== false) {
-                @openssl_free_key($pubKeyId);
-            }
+        if (!$pubKeyId) {
+            throw new JwtException("Unable to parse your public key.");
         }
 
         return $pubKeyId;
@@ -226,7 +217,7 @@ class Native implements SignerContract
         $signature = null;
 
         try {
-            $privateKey = openssl_get_privatekey(strval($this->keys['private']), $this->secret);
+            $privateKey = openssl_get_privatekey($this->keys['private'], $this->secret);
 
             if (!$privateKey) {
                 throw new JwtException('Unable to parse your private key.');

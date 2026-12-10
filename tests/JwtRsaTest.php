@@ -28,31 +28,43 @@ class JwtRsaTest extends TestCase
         $this->config = $config;
     }
 
-    public function testCreateTokenWithRsaSuccessfully(): void
+    /**
+     * @return array<string,array{string}>
+     */
+    public static function algorithms(): array
     {
-        $token = Jwt::encode(['sub' => '543f7a76-d7ff-4f23-80d3-d719ff4fe190']);
-
-        $this->assertInstanceOf(Token::class, $token);
+        return [
+            'RS256' => ['RS256'],
+            'RS384' => ['RS384'],
+            'RS512' => ['RS512'],
+        ];
     }
 
-    public function testCreateTokenWithRsa256Successfully(): void
+    /**
+     * @dataProvider algorithms
+     */
+    public function testCreateAndDecodeTokenWithRsa(string $algorithm): void
     {
+        Jwt::setConfig(['algorithm' => $algorithm] + $this->config);
+
         $token = Jwt::encode(['sub' => '543f7a76-d7ff-4f23-80d3-d719ff4fe190']);
 
         $this->assertInstanceOf(Token::class, $token);
+        $this->assertSame($algorithm, $token->getHeader()['alg']);
+        $decoded = Jwt::decode((string) $token);
+
+        $this->assertSame('543f7a76-d7ff-4f23-80d3-d719ff4fe190', $decoded->sub); // @phpstan-ignore-line
     }
 
-    public function testCreateTokenWithRsa384Successfully(): void
+    public function testPassphraseInKeysConfigIsNotTreatedAsAKey(): void
     {
-        $token = Jwt::encode(['sub' => '543f7a76-d7ff-4f23-80d3-d719ff4fe190']);
+        $config = $this->config;
+        $config['algorithm'] = 'HS256';
+        $config['passphrase'] = 'secret';
+        $config['keys'] = ['public' => null, 'private' => null, 'passphrase' => 'key-passphrase'];
 
-        $this->assertInstanceOf(Token::class, $token);
-    }
+        Jwt::setConfig($config);
 
-    public function testCreateTokenWithRsa512Successfully(): void
-    {
-        $token = Jwt::encode(['sub' => '543f7a76-d7ff-4f23-80d3-d719ff4fe190']);
-
-        $this->assertInstanceOf(Token::class, $token);
+        $this->assertTrue(Jwt::check((string) Jwt::encode(['sub' => '543f7a76-d7ff-4f23-80d3-d719ff4fe190'])));
     }
 }

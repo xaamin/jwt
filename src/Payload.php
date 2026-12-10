@@ -39,7 +39,7 @@ class Payload implements Countable, ArrayAccess
         array $claims,
         $refreshFlow = false,
         $refreshTtl = JwtOptions::REFRESH_TTL,
-        PayloadValidation $validator = null
+        ?PayloadValidation $validator = null
     ) {
         $this->validator = $validator ?: new PayloadValidation();
 

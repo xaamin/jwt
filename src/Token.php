@@ -55,7 +55,7 @@ class Token
      * @param string $value
      * @param TokenValidation|null $validator
      */
-    public function __construct($value, TokenValidation $validator = null)
+    public function __construct($value, ?TokenValidation $validator = null)
     {
         $this->value = $value;
 

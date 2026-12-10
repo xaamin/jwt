@@ -106,4 +106,27 @@ class JwtAlgorithmTest extends TestCase
 
         $jwt->decode(implode('.', $segments));
     }
+
+    public function testRejectsNonNumericTimestamps(): void
+    {
+        $jwt = new Jwt(new Native('secret', 'HS256'));
+        $now = time();
+
+        $segments = [
+            Base64::encode(strval(json_encode(['typ' => 'JWT', 'alg' => 'HS256']))),
+            Base64::encode(strval(json_encode([
+                'iss' => 'issuer',
+                'sub' => 'user',
+                'jti' => 'id',
+                'iat' => $now,
+                'nbf' => 'not-a-date',
+                'exp' => $now + 3600,
+            ]))),
+        ];
+        $segments[] = Base64::encode(hash_hmac('sha256', implode('.', $segments), 'secret', true));
+
+        $this->expectException(TokenInvalidException::class);
+
+        $jwt->checkOrFail(implode('.', $segments));
+    }
 }

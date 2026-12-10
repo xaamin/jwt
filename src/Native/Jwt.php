@@ -6,6 +6,7 @@ use Xaamin\Jwt\Factory;
 use UnexpectedValueException;
 use Xaamin\Jwt\Signer\Native;
 use Xaamin\Jwt\Jwt as JwtBase;
+use Xaamin\Jwt\Constants\JwtOptions;
 
 /**
  * @method static \Xaamin\Jwt\Token encode(array $claims)
@@ -45,9 +46,9 @@ class Jwt extends Facade
 
         /** @var string[] */
         $requiredClaims = static::get($config, 'required_claims', []);
-        $passphrase = strval(static::get($config, 'passphrase'));
-        $algo = strval(static::get($config, 'algorithm'));
-        $leeway = intval(static::get($config, 'refresh_ttl'));
+        $passphrase = static::scalar(static::get($config, 'secret') ?: static::get($config, 'passphrase'));
+        $algo = static::scalar(static::get($config, 'algorithm'));
+        $leeway = intval(static::scalar(static::get($config, 'leeway', JwtOptions::LEEWAY)));
         /** @var string|null */
         $issuer = static::get($config, 'issuer');
         /** @var int|null */
@@ -84,6 +85,18 @@ class Jwt extends Facade
     {
         static::$config = $config;
         static::$instance = null;
+    }
+
+    /**
+     * Cast a config value to string, ignoring non scalar values.
+     *
+     * @param mixed $value
+     *
+     * @return string
+     */
+    protected static function scalar($value)
+    {
+        return is_scalar($value) ? strval($value) : '';
     }
 
     /**

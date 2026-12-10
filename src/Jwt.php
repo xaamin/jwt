@@ -49,7 +49,7 @@ class Jwt
      * @param Signer|null  $signer
      * @param Factory|null $factory
      */
-    public function __construct(Signer $signer = null, Factory $factory = null)
+    public function __construct(?Signer $signer = null, ?Factory $factory = null)
     {
         $this->signer = $signer;
         $this->factory = $factory ?: new Factory();
@@ -60,7 +60,7 @@ class Jwt
       *
       * @param string                                          $secret
       * @param string                                          $algorithm
-      * @param array{private:string,public:string}|array<void> $keys
+      * @param array<string,string|null>                       $keys
       *
       * @return Jwt
       */
@@ -190,7 +190,7 @@ class Jwt
      * @param string $jwt
      * @param bool $returnPayload
      *
-     * @return boolean
+     * @return bool|Payload
      */
     public function check($jwt, bool $returnPayload = false)
     {
